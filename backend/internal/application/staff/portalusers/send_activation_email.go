@@ -86,17 +86,16 @@ func (s *Service) SendActivationEmail(ctx context.Context, i *SendActivationEmai
 	}
 	activationUrl := fmt.Sprintf("%s/app/portal/auth/activate/%s", frontendUrl, token)
 
-	body := fmt.Sprintf(`
-Hello %s,
-Here's your account activation link:
-%s
-`, name, activationUrl)
+	body, err := mailer.RenderTemplate("account_activation", mailer.TemplateData{Name: name, URL: activationUrl})
+	if err != nil {
+		return err
+	}
 
 	purpose := mailer.MailPurposePortalAccountActivation
 	mailQueue = append(mailQueue, mailer.MailQueue{
 		To:          targetEmail,
 		Subject:     "Activate your account",
-		ContentType: mail.TypeTextPlain,
+		ContentType: mail.TypeTextHTML,
 		Importance:  mail.ImportanceNormal,
 		Body:        body,
 		SendAt:      nil,

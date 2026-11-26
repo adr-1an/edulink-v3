@@ -136,6 +136,7 @@ export default function CourseDashboardClientPage({
     const formatDate = useLocalDateTimeFormatter()
     const [posts, setPosts] = useState(initialPosts)
     const [createOpen, setCreateOpen] = useState(false)
+    const [notifyStudents, setNotifyStudents] = useState(false)
     const [editTarget, setEditTarget] = useState<CoursePost | null>(null)
     const [deleteTarget, setDeleteTarget] = useState<CoursePost | null>(null)
     const [postDeleteConfirmation, setPostDeleteConfirmation] = useState("")
@@ -178,6 +179,7 @@ export default function CourseDashboardClientPage({
 
     function openCreate() {
         setDraft(emptyDraft)
+        setNotifyStudents(false)
         setAttachments([])
         setCreateOpen(true)
     }
@@ -264,7 +266,7 @@ export default function CourseDashboardClientPage({
         if (!input) return toast.error("Enter a valid expiry date.")
 
         setSaving(true)
-        const res = await handleCreatePost(courseID, input)
+        const res = await handleCreatePost(courseID, {...input, notify: notifyStudents})
         if (!res.ok) {
             setSaving(false)
             return toast.error(res.message)
@@ -665,6 +667,8 @@ export default function CourseDashboardClientPage({
                         draft={draft}
                         saving={saving}
                         submitLabel="Create post"
+                        notifyStudents={notifyStudents}
+                        onNotifyStudentsChange={setNotifyStudents}
                         attachments={canUploadAttachments ? attachments : undefined}
                         onAttachmentsChange={canUploadAttachments ? setAttachments : undefined}
                         onChange={setDraft}
@@ -827,6 +831,8 @@ function PostForm({
     draft,
     saving,
     submitLabel,
+    notifyStudents = false,
+    onNotifyStudentsChange,
     existingAttachments,
     attachments,
     attachmentLabel,
@@ -838,6 +844,8 @@ function PostForm({
     draft: PostDraft
     saving: boolean
     submitLabel: string
+    notifyStudents?: boolean
+    onNotifyStudentsChange?: (checked: boolean) => void
     existingAttachments?: PostAttachment[]
     attachments?: PendingPostAttachment[]
     attachmentLabel?: string
@@ -846,6 +854,8 @@ function PostForm({
     onChange: (draft: PostDraft) => void
     onSubmit: (event: React.SubmitEvent<HTMLFormElement>) => void
 }) {
+    const notifyID = useId()
+    const notifyDescriptionID = useId()
     const expiryID = useId()
     const showUntilID = useId()
     const color = normalizeColor(draft.accentColor)
@@ -988,6 +998,25 @@ function PostForm({
                     />
                     <FieldDescription>{draft.hasExpiry ? "Choose when this post should stop showing." : "Turn on expiry to choose a date and time."}</FieldDescription>
                 </Field>
+                {onNotifyStudentsChange && (
+                    <Field>
+                        <div className="flex w-full items-center justify-between gap-4 rounded-lg border bg-muted/25 p-3">
+                            <label className="min-w-0 flex-1 cursor-pointer" htmlFor={notifyID}>
+                                <span className="block text-sm font-medium">Notify students</span>
+                                <span id={notifyDescriptionID} className="mt-0.5 block text-xs text-muted-foreground">
+                                    Email students in this course with a link to the new post.
+                                </span>
+                            </label>
+                            <Switch
+                                id={notifyID}
+                                checked={notifyStudents}
+                                onCheckedChange={onNotifyStudentsChange}
+                                disabled={saving}
+                                aria-describedby={notifyDescriptionID}
+                            />
+                        </div>
+                    </Field>
+                )}
             </DialogPanel>
             <DialogFooter>
                 <DialogClose render={<Button variant="outline" disabled={saving} />}>Cancel</DialogClose>

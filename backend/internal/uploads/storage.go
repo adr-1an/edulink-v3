@@ -29,6 +29,7 @@ type UploadService struct {
 
 type UploadCategory string
 
+// Goes without saying but editing the strings breaks backwards compatibility
 const (
 	UploadCategoryPostAttachments       UploadCategory = "post-attachments"
 	UploadCategoryUserProfilePics       UploadCategory = "user-profile-pictures"

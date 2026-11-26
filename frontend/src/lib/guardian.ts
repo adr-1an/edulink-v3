@@ -2,6 +2,7 @@ export interface Guardian {
     id: string
     name: string
     lastName: string
+    profilePictureURL?: string | null
     email: string
     phone: string
     notes: string
@@ -94,6 +95,7 @@ export function normalizeGuardianList(value: unknown): Guardian[] {
             id,
             name,
             lastName,
+            ...(typeof candidate.profilePictureURL === "string" ? {profilePictureURL: candidate.profilePictureURL} : {}),
             email,
             phone: phone ?? "",
             notes: notes ?? "",

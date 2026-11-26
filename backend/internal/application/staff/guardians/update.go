@@ -1,13 +1,14 @@
 package guardians
 
 import (
-	"app/internal/permissions"
 	"context"
 	"database/sql"
 	"errors"
 	"log"
 	"strings"
 	"time"
+
+	"app/internal/permissions"
 
 	"github.com/alexedwards/argon2id"
 )
@@ -92,8 +93,9 @@ func (s *Service) UpdateGuardian(ctx context.Context, i *UpdateGuardianInput) er
 		SELECT EXISTS (
 		    SELECT 1 FROM portal_users
 		    WHERE email = $1
+			AND id <> $2
 		)
-	`, i.Guardian.Email).Scan(&exists); err != nil {
+	`, i.Guardian.Email, i.GuardianID).Scan(&exists); err != nil {
 		log.Println(err)
 		return err
 	}

@@ -3,6 +3,7 @@ import {CircleX, GlobeX, ServerCrash} from "lucide-react"
 import ErrorPage from "@/components/app/error"
 import {emptySchoolAccess, isSchoolAccess} from "@/lib/school_access"
 import {normalizeGuardianList} from "@/lib/guardian"
+import {normalizeProfilePictureURL} from "@/lib/profile_picture"
 import {getTranslations} from "@/i18n/server"
 import GuardiansClientPage from "./client_page"
 
@@ -38,11 +39,14 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
     }
 
     const data = await res.json() as GuardianListResponse
-    const guardians = normalizeGuardianList(data.guardians)
+    const guardians = normalizeGuardianList(data.guardians).map((guardian) => ({
+        ...guardian,
+        profilePictureURL: normalizeProfilePictureURL(guardian.profilePictureURL),
+    }))
     if (Array.isArray(data.guardians) && guardians.length !== data.guardians.length) {
         return <ErrorPage message={t("staff.guardians.error.invalidResponse")} icon={ServerCrash} />
     }
 
-    const snapshot = guardians.map((guardian) => `${guardian.id}:${guardian.name}:${guardian.lastName}:${guardian.email}:${guardian.accountEnabled}:${guardian.accountActive}`).join("|")
+    const snapshot = guardians.map((guardian) => `${guardian.id}:${guardian.name}:${guardian.lastName}:${guardian.email}:${guardian.accountEnabled}:${guardian.accountActive}:${guardian.profilePictureURL ? "picture" : "initials"}`).join("|")
     return <GuardiansClientPage key={snapshot} schoolID={id} initialGuardians={guardians} access={isSchoolAccess(data.access) ? data.access : emptySchoolAccess} />
 }

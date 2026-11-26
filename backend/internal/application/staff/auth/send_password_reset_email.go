@@ -72,11 +72,14 @@ func (s *Service) SendPasswordResetEmail(ctx context.Context, i *SendPasswordRes
 	frontendURL := os.Getenv("FRONTEND_URL")
 	resetURL := fmt.Sprintf("%s/auth/reset/%s", frontendURL, resetToken)
 
-	msgBody := fmt.Sprintf("Did you request a password reset? If so, here's your link: %s", resetURL)
+	msgBody, err := mailer.RenderTemplate("password_reset", mailer.TemplateData{URL: resetURL})
+	if err != nil {
+		return err
+	}
 	msg := mailer.Mail{
 		To:          i.Email,
 		Subject:     "Password reset request",
-		ContentType: mail.TypeTextPlain,
+		ContentType: mail.TypeTextHTML,
 		Importance:  mail.ImportanceHigh,
 		Body:        msgBody,
 	}

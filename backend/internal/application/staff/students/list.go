@@ -63,13 +63,10 @@ func (s *Service) ListStudents(ctx context.Context, i *ListStudentsInput) (*List
 		    pu.created_at, so.object_key, so.bucket_name
 		FROM portal_users pu
 		LEFT JOIN portal_user_profile_pictures pfp ON pu.id = pfp.portal_user_id
-		LEFT JOIN storage_objects so ON so.id = pfp.storage_object_id AND status = $3
-		LEFT JOIN guardian_students gs ON gs.student_id = pu.id
-		LEFT JOIN portal_users g ON gs.guardian_id = g.id
-			AND g.account_type = $4
+		LEFT JOIN storage_objects so ON so.id = pfp.storage_object_id AND so.status = $3
 		WHERE pu.school_id = $1
 		AND pu.account_type = $2
-	`, i.SchoolID, portalusers.AccTypeStudent, uploads.StatusDone, portalusers.AccTypeGuardian)
+	`, i.SchoolID, portalusers.AccTypeStudent, uploads.StatusDone)
 	if err != nil {
 		log.Println(err)
 		return nil, err
@@ -101,13 +98,13 @@ func (s *Service) ListStudents(ctx context.Context, i *ListStudentsInput) (*List
 		}
 
 		if objKey != nil && bucketName != nil {
-			presignedUrl, err := s.S3.PresignedGetObject(ctx, *bucketName, *objKey, 15*time.Minute, nil)
+			presignedURL, err := s.S3.PresignedGetObject(ctx, *bucketName, *objKey, 15*time.Minute, nil)
 			if err != nil {
 				log.Println(err)
 				return nil, err
 			}
 
-			url := presignedUrl.String()
+			url := presignedURL.String()
 
 			st.ProfilePictureURL = &url
 		}

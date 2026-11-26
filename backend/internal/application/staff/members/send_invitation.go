@@ -222,16 +222,14 @@ func (s *Service) SendInvitation(ctx context.Context, i *SendInvitationInput) (*
 
 	// Send email
 	verificationLink := fmt.Sprintf("%s/app/staff-invitations/%s", os.Getenv("FRONTEND_URL"), token)
-	if userName != "" {
-		userName = " " + userName
+	msg, err := mailer.RenderTemplate("staff_invitation", mailer.TemplateData{Name: userName, URL: verificationLink})
+	if err != nil {
+		return nil, err
 	}
-	msg := fmt.Sprintf(`Hello%s,
-You've been invited to join a school as a staff member. Click the link below to view the invitation:
-%s`, userName, verificationLink)
 	email := mailer.Mail{
 		To:          p.Email,
 		Subject:     "EduLink staff invitation",
-		ContentType: mail.TypeTextPlain,
+		ContentType: mail.TypeTextHTML,
 		Importance:  importance,
 		Body:        msg,
 	}

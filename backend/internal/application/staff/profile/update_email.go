@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log"
 
 	"app/internal/auth"
@@ -90,20 +89,21 @@ func (s *Service) UpdateEmail(ctx context.Context, i *UpdateEmailInput) error {
 	}
 
 	if res == "updated" {
-		msg := fmt.Sprintf(`Your account email has been changed.
-Old email: %s
-New email: %s`, oldEmail, newEmail)
+		msg, err := mailer.RenderTemplate("email_changed", mailer.TemplateData{OldEmail: oldEmail, NewEmail: newEmail})
+		if err != nil {
+			return err
+		}
 		emailOld := mailer.Mail{
 			To:          oldEmail,
 			Subject:     "Email changed",
-			ContentType: mail.TypeTextPlain,
+			ContentType: mail.TypeTextHTML,
 			Importance:  mail.ImportanceNormal,
 			Body:        msg,
 		}
 		emailNew := mailer.Mail{
 			To:          newEmail,
 			Subject:     "Email changed",
-			ContentType: mail.TypeTextPlain,
+			ContentType: mail.TypeTextHTML,
 			Importance:  mail.ImportanceNormal,
 			Body:        msg,
 		}

@@ -200,22 +200,16 @@ func (svc *Service) ImportStudents(ctx context.Context, i *ImportStudentsInput) 
 			appName := os.Getenv("APP_NAME")
 			frontendURL := os.Getenv("FRONTEND_URL")
 			verificationURL := fmt.Sprintf("%s/app/portal/auth/activate/%s", frontendURL, *s.ActivationToken)
-			msgBody := fmt.Sprintf(`
-Hello %s,
-
-Your %s Portal account has been created. Please activate it here:
-%s
-`,
-				s.Name,
-				appName,
-				verificationURL,
-			)
+			msgBody, err := mailer.RenderTemplate("account_activation", mailer.TemplateData{Name: s.Name, URL: verificationURL})
+			if err != nil {
+				return nil, err
+			}
 
 			purpose := mailer.MailPurposeStudentAccountCreation
 			mailQ = append(mailQ, mailer.MailQueue{
 				To:          s.Email,
 				Subject:     fmt.Sprintf("Your %s account", strings.TrimSpace(appName)),
-				ContentType: mail.TypeTextPlain,
+				ContentType: mail.TypeTextHTML,
 				Importance:  mail.ImportanceNormal,
 				Body:        msgBody,
 				SendAt:      nil,

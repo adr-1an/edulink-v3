@@ -1,0 +1,4 @@
+ALTER TABLE sessions
+ADD COLUMN IF NOT EXISTS id BIGINT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_id ON sessions(id);

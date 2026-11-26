@@ -35,6 +35,12 @@ func authRoutes(h *handlers.Handler) chi.Router {
 	// Logout
 	r.Delete("/logout", h.Logout)
 
+	// List active sessions
+	r.Get("/sessions", h.ListSessions)
+
+	// Log out an individual session
+	r.Delete("/sessions/{sessionID}", h.LogoutSession)
+
 	// Enable 2FA
 	r.Post("/two-factor", h.EnableTwoFactor)
 

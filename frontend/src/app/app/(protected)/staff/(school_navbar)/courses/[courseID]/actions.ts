@@ -10,6 +10,10 @@ export interface CoursePostInput {
     showUntil: string | null
 }
 
+export interface CoursePostCreateInput extends CoursePostInput {
+    notify: boolean
+}
+
 export interface PostAttachmentUploadInit {
     id: string
     url: string
@@ -52,7 +56,7 @@ function validatePostInput(input: CoursePostInput) {
     return {ok: true as const, input: {title, body, accentColor, showUntil}}
 }
 
-async function postRequest(path: string, method: "POST" | "PATCH" | "DELETE", input?: CoursePostInput) {
+async function postRequest(path: string, method: "POST" | "PATCH" | "DELETE", input?: CoursePostInput & {notify?: boolean}) {
     const token = (await cookies()).get("token")?.value
     let res: Response
 
@@ -68,6 +72,7 @@ async function postRequest(path: string, method: "POST" | "PATCH" | "DELETE", in
                 body: input.body,
                 accentColor: input.accentColor,
                 showUntil: input.showUntil,
+                ...(method === "POST" ? {notify: input.notify === true} : {}),
             }) : undefined,
         })
     } catch {
@@ -95,11 +100,11 @@ async function postRequest(path: string, method: "POST" | "PATCH" | "DELETE", in
     return {ok: false as const, message: "Unable to update the post."}
 }
 
-export async function handleCreatePost(courseID: string, input: CoursePostInput) {
+export async function handleCreatePost(courseID: string, input: CoursePostCreateInput) {
     if (!/^\d+$/.test(courseID)) return {ok: false as const, message: "Invalid course."}
     const validated = validatePostInput(input)
     if (!validated.ok) return validated
-    return postRequest(`/v1/staff/courses/${courseID}/posts`, "POST", validated.input)
+    return postRequest(`/v1/staff/courses/${courseID}/posts`, "POST", {...validated.input, notify: input.notify === true})
 }
 
 export async function handleUpdatePost(postID: string, input: CoursePostInput) {

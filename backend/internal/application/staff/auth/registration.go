@@ -110,15 +110,17 @@ func (s *Service) SendRegistrationLink(ctx context.Context, i *SendRegistrationL
 
 	// Send email
 	frontendURL := os.Getenv("FRONTEND_URL")
-	appName := os.Getenv("APP_NAME")
 	registrationURL := fmt.Sprintf("%s/auth/register/%s", frontendURL, token)
-	msg := fmt.Sprintf("Hi! Let's complete your %s registration: %s", appName, registrationURL)
+	msg, err := mailer.RenderTemplate("registration", mailer.TemplateData{URL: registrationURL})
+	if err != nil {
+		return err
+	}
 	email := mailer.Mail{
 		To:          i.Email,
 		Subject:     "Complete your registration",
 		Body:        msg,
 		Importance:  mail.ImportanceHigh,
-		ContentType: mail.TypeTextPlain,
+		ContentType: mail.TypeTextHTML,
 	}
 
 	// Send email

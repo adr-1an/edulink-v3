@@ -19,6 +19,7 @@ type CreatePostPayload struct {
 	Body        string     `json:"body"`
 	AccentColor string     `json:"accentColor"`
 	ShowUntil   *time.Time `json:"showUntil"`
+	Notify      bool       `json:"notify"`
 }
 
 func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -40,7 +41,21 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	decodeErr := dec.Decode(&p)
-	res, err := h.App.Staff.Posts.CreatePost(ctx, &posts.CreatePostInput{InvalidPayload: decodeErr != nil, UserID: userID, CourseID: courseID, Data: posts.Post{Title: p.Title, Body: p.Body, AccentColor: p.AccentColor, ShowUntil: p.ShowUntil}})
+	res, err := h.App.Staff.Posts.CreatePost(
+		ctx,
+		&posts.CreatePostInput{
+			InvalidPayload: decodeErr != nil,
+			UserID:         userID,
+			CourseID:       courseID,
+			Notify:         p.Notify,
+			Data: posts.Post{
+				Title:       p.Title,
+				Body:        p.Body,
+				AccentColor: p.AccentColor,
+				ShowUntil:   p.ShowUntil,
+			},
+		},
+	)
 	if err != nil {
 		switch {
 		case errors.Is(err, posts.ErrBadRequest):

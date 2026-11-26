@@ -227,7 +227,7 @@ export default function GuardiansClientPage({schoolID, initialGuardians, access}
                             const fullName = `${guardian.name} ${guardian.lastName}`
                             return (
                                 <div className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-muted/35 sm:flex-row sm:items-center sm:px-5" key={guardian.id}>
-                                    <UserAvatar className="size-10 border" name={fullName} src={null} cacheKey={`guardian:${guardian.id}`} />
+                                    <UserAvatar className="size-10 border" name={fullName} src={guardian.profilePictureURL} cacheKey={`guardian:${guardian.id}`} />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <p className="truncate font-medium">{fullName}</p>

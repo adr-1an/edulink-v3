@@ -1,5 +1,6 @@
 "use server"
 
+import {parseStaffSessions, type StaffSessionsResult} from "@/lib/staff_session"
 import {cookies} from "next/headers"
 import {refresh} from "next/cache"
 import {handleCompleteUpload} from "@/app/app/(protected)/staff/upload_actions"
@@ -372,4 +373,80 @@ export async function handleDisableTwoFactor(password: string, code: string) {
     if (res.status === 403) return {ok: false as const, code: "unavailable" as const}
     if (res.status === 400 || res.status === 422) return {ok: false as const, code: "invalid_input" as const}
     return {ok: false as const, code: "server" as const}
+}
+
+export async function handleListSessions(): Promise<StaffSessionsResult> {
+    const token = (await cookies()).get("token")?.value
+    if (!token) return {ok: false, code: "unauthorized"}
+
+    let res: Response
+    try {
+        res = await fetch(`${process.env.API_URL}/v1/staff/auth/sessions`, {
+            method: "GET",
+            headers: {Authorization: `Bearer ${token}`},
+            cache: "no-store",
+        })
+    } catch {
+        return {ok: false, code: "network"}
+    }
+
+    if (res.status === 401) return {ok: false, code: "unauthorized"}
+    if (!res.ok) return {ok: false, code: "server"}
+
+    try {
+        const sessions = parseStaffSessions(await res.json())
+        if (!sessions) return {ok: false, code: "invalid_response"}
+        return {ok: true, sessions}
+    } catch {
+        return {ok: false, code: "invalid_response"}
+    }
+}
+
+export async function handleLogoutSession(sessionID: string, password: string) {
+    if (!/^[1-9]\d{0,18}$/.test(sessionID) || !password) {
+        return {ok: false as const, code: "invalid_input" as const}
+    }
+
+    const cookieStore = await cookies()
+    const token = cookieStore.get("token")?.value
+    if (!token) return {ok: false as const, code: "unauthorized" as const}
+
+    let res: Response
+    try {
+        res = await fetch(`${process.env.API_URL}/v1/staff/auth/sessions/${sessionID}`, {
+            method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({password}),
+            cache: "no-store",
+        })
+    } catch {
+        return {ok: false as const, code: "network" as const}
+    }
+
+    if (res.status === 401) {
+        let code: unknown
+        try {
+            code = (await res.json()).code
+        } catch {
+            // Authentication failures may have no response body.
+        }
+        return code === "INCORRECT_PASSWORD"
+            ? {ok: false as const, code: "incorrect_password" as const}
+            : {ok: false as const, code: "unauthorized" as const}
+    }
+    if (res.status === 404) return {ok: false as const, code: "not_found" as const}
+    if (res.status === 400 || res.status === 422) return {ok: false as const, code: "invalid_input" as const}
+    if (!res.ok) return {ok: false as const, code: "server" as const}
+
+    try {
+        const data = await res.json() as {current?: unknown}
+        if (typeof data.current !== "boolean") return {ok: false as const, code: "invalid_response" as const}
+        if (data.current) cookieStore.delete("token")
+        return {ok: true as const, current: data.current}
+    } catch {
+        return {ok: false as const, code: "invalid_response" as const}
+    }
 }

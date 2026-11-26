@@ -18,10 +18,19 @@ import (
 )
 
 // Latest updates
-// Minor: Implemented route for listing all students assigned to a guardian
-const version = "3.17.6"
+// Minor: New account security features and HTML email templates
+const version = "3.18.6"
 
 func main() {
+	args := os.Args[1:]
+	if len(args) > 0 {
+		switch args[0] {
+		case "version", "--version", "-v":
+			fmt.Println("Running EduLink v" + version)
+			os.Exit(0)
+		}
+	}
+
 	fmt.Printf("Starting EduLink API v%s...\n", version)
 
 	// Load .env

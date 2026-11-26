@@ -92,11 +92,14 @@ func (s *Service) SendEmailChange(ctx context.Context, i *SendEmailChangeInput) 
 
 	// Send verification email
 	verURL := fmt.Sprintf("%s/auth/verify-change/%s", os.Getenv("FRONTEND_URL"), token)
-	msg := fmt.Sprintf("Click this link to finish changing your email: %s", verURL)
+	msg, err := mailer.RenderTemplate("email_verification", mailer.TemplateData{URL: verURL})
+	if err != nil {
+		return err
+	}
 	email := mailer.Mail{
 		To:          i.NewEmail,
 		Subject:     "Verify your Email",
-		ContentType: mail.TypeTextPlain,
+		ContentType: mail.TypeTextHTML,
 		Importance:  mail.ImportanceHigh,
 		Body:        msg,
 	}

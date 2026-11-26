@@ -1,3 +1,4 @@
+import {handleListSessions} from "./actions"
 import {cookies} from "next/headers"
 import ErrorPage from "@/components/app/error"
 import {CircleX, GlobeX, ServerCrash} from "lucide-react"
@@ -53,6 +54,7 @@ export default async function Page() {
 
     return (
         <ClientPage
+            initialSessions={await handleListSessions()}
             data={{
                 user: {
                     ...data.user,

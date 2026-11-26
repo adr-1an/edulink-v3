@@ -73,6 +73,7 @@ func New(
 			Guardians: &guardians.Service{
 				DB: db,
 				Sf: sf,
+				S3: s3,
 			},
 			PortalUsers: &portalusers.Service{
 				DB: db,

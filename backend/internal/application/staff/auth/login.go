@@ -187,6 +187,11 @@ func (s *Service) completeLogin(
 	}
 
 	sessionTokenHash := cryptoutil.MakeHash256(sessionToken)
+	sessionID, err := s.Sf.NextID()
+	if err != nil {
+		log.Println(err)
+		return "", err
+	}
 
 	now := time.Now()
 
@@ -199,14 +204,16 @@ func (s *Service) completeLogin(
 
 	_, err = s.DB.ExecContext(ctx, `
         INSERT INTO sessions (
+            id,
             token_hash,
             user_id,
             created_from_ip,
             user_agent,
             expires_at
         )
-        VALUES ($1, $2, $3, $4, $5)
+        VALUES ($1, $2, $3, $4, $5, $6)
     `,
+		sessionID,
 		sessionTokenHash,
 		meta.UserID,
 		meta.IP,

@@ -33,6 +33,8 @@ import {type ProfilePicture} from "@/lib/profile_picture"
 import {invalidateProfilePictureCache} from "@/lib/profile_picture_cache"
 import {uploadToPresignedURL} from "@/lib/upload_to_presigned_url"
 import {useLocale} from "@/i18n/provider"
+import ActiveSessions from "./active_sessions"
+import {type StaffSessionsResult} from "@/lib/staff_session"
 import TwoFactorSetup, {type TwoFactorStatus} from "./two_factor_setup"
 import {
     AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter,
@@ -61,11 +63,12 @@ interface Data {
 
 interface Props {
     data: Data
+    initialSessions: StaffSessionsResult
 }
 
 type Errors = Record<string, string | string[]>
 
-export default function ClientPage({ data }: Props) {
+export default function ClientPage({ data, initialSessions }: Props) {
     const router = useRouter()
     const {theme, setTheme} = useTheme()
     const {t} = useLocale()
@@ -557,6 +560,7 @@ export default function ClientPage({ data }: Props) {
                 </TabsPanel>
 
                 <TabsPanel className="space-y-4" value="security">
+            <ActiveSessions initialResult={initialSessions} />
             <TwoFactorSetup initialStatus={data.user.twoFactorStatus} />
 
             <Card className="p-5 sm:p-8">

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	authService "app/internal/application/staff/auth"
@@ -259,6 +260,7 @@ func (h *Handler) SendPasswordResetEmail(w http.ResponseWriter, r *http.Request)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -300,6 +302,7 @@ func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -319,6 +322,87 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	userID, err := auth.TokenToUserID(ctx, w, r, h.DB)
+	if err != nil {
+		return
+	}
+	tokenHash, err := auth.TokenToHash(w, r)
+	if err != nil {
+		return
+	}
+
+	res, err := h.App.Staff.Auth.ListSessions(ctx, &authService.ListSessionsInput{
+		UserID: userID, TokenHash: tokenHash,
+	})
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	sessions := make([]map[string]any, 0, len(res.Sessions))
+	for _, session := range res.Sessions {
+		sessions = append(sessions, map[string]any{
+			"id": strconv.FormatInt(session.ID, 10),
+			"ip": session.IP, "userAgent": session.UserAgent,
+			"createdAt": session.CreatedAt, "expiresAt": session.ExpiresAt, "current": session.Current,
+		})
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(map[string]any{"sessions": sessions})
+}
+
+func (h *Handler) LogoutSession(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	userID, err := auth.TokenToUserID(ctx, w, r, h.DB)
+	if err != nil {
+		return
+	}
+	tokenHash, err := auth.TokenToHash(w, r)
+	if err != nil {
+		return
+	}
+	sessionID, err := strconv.ParseInt(chi.URLParam(r, "sessionID"), 10, 64)
+	if err != nil || sessionID <= 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	type Payload struct {
+		Password string `json:"password"`
+	}
+	var p Payload
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&p); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	res, err := h.App.Staff.Auth.LogoutSession(ctx, &authService.LogoutSessionInput{
+		UserID: userID, SessionID: sessionID, TokenHash: tokenHash, Password: p.Password,
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, authService.ErrUnauthorized):
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": responsecodes.ErrorCodeIncorrectPassword})
+		case errors.Is(err, authService.ErrUnprocessableEntity):
+			w.WriteHeader(http.StatusUnprocessableEntity)
+		case errors.Is(err, authService.ErrNotFound):
+			w.WriteHeader(http.StatusNotFound)
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(map[string]any{"current": res.Current})
 }
 
 func (h *Handler) EnableTwoFactor(w http.ResponseWriter, r *http.Request) {

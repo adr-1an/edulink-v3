@@ -2,9 +2,7 @@ package profile
 
 import (
 	"context"
-	"fmt"
 	"log"
-	"os"
 
 	"app/internal/mailer"
 
@@ -73,16 +71,14 @@ func (s *Service) ChangePassword(ctx context.Context, i *ChangePasswordInput) er
 	}
 
 	// Send email notif
-	appName := os.Getenv("APP_NAME")
-	msg := fmt.Sprintf(`Hello %s,
-
-Your %s account password has been changed.
-If this wasn't you, review your account security immediately.
-`, uName, appName)
+	msg, err := mailer.RenderTemplate("password_changed", mailer.TemplateData{Name: uName})
+	if err != nil {
+		return err
+	}
 	email := mailer.Mail{
 		To:          uEmail,
 		Subject:     "Password changed",
-		ContentType: mail.TypeTextPlain,
+		ContentType: mail.TypeTextHTML,
 		Importance:  mail.ImportanceNormal,
 		Body:        msg,
 	}

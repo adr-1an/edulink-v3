@@ -298,6 +298,8 @@ Presigned PUT URLs last five minutes. Presigned GET URLs generally last 15 minut
 | `POST`   | `/v1/staff/auth/login`                | Public          | `StaffLogin`                                      | `200 {token}` or `200 {twoFactorChallenge}` |
 | `GET`    | `/v1/staff/auth`                      | Staff           | None                                              | `204`                                       |
 | `DELETE` | `/v1/staff/auth/logout`               | Staff           | None                                              | `204`                                       |
+| `GET`    | `/v1/staff/auth/sessions`             | Staff           | None                                              | `200 {sessions}`                            |
+| `DELETE` | `/v1/staff/auth/sessions/{sessionID}` | Staff           | `{"password":"current-password"}`               | `200 {current}`                             |
 | `POST`   | `/v1/staff/auth/reset`                | Public          | `{"email":"person@example.com"}`                  | `204`                                       |
 | `PUT`    | `/v1/staff/auth/reset/{token}`        | Public token    | `{"newPassword":"new-password"}`                  | `204`                                       |
 | `POST`   | `/v1/staff/auth/two-factor`           | Staff           | None                                              | `200 {url}`                                 |
