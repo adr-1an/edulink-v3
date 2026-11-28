@@ -105,6 +105,7 @@ export async function handleCreateAcademicYear(schoolID: string, from: number, t
 interface PromotionOptions {
     activateAfterPromotion: boolean
     transferGrades: boolean
+    transferCourses: boolean
     promoteGradeLevels: boolean
 }
 

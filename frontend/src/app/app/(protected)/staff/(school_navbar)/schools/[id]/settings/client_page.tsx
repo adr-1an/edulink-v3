@@ -51,6 +51,7 @@ interface PromotionPlan {
     to: number
     activate: boolean
     transferGrades: boolean
+    transferCourses: boolean
     promoteLevels: boolean
 }
 
@@ -79,6 +80,7 @@ export default function SettingsClientPage({school, academicYears, canListAcadem
     const [schoolDeletionChallengeInvalid, setSchoolDeletionChallengeInvalid] = useState(false)
     const [activate, setActivate] = useState(true)
     const [transferGrades, setTransferGrades] = useState(true)
+    const [transferCourses, setTransferCourses] = useState(true)
     const [promoteLevels, setPromoteLevels] = useState(true)
     const years = [...academicYears].sort((a, b) => b.startYear - a.startYear)
     const activeYear = years.find((year) => year.isActive)
@@ -138,6 +140,7 @@ export default function SettingsClientPage({school, academicYears, canListAcadem
             to,
             activate,
             transferGrades,
+            transferCourses: transferGrades && transferCourses,
             promoteLevels: transferGrades && promoteLevels,
         })
     }
@@ -149,6 +152,7 @@ export default function SettingsClientPage({school, academicYears, canListAcadem
         const res = await handlePromoteSchool(school.id, promotionPlan.from, promotionPlan.to, {
             activateAfterPromotion: promotionPlan.activate,
             transferGrades: promotionPlan.transferGrades,
+            transferCourses: promotionPlan.transferCourses,
             promoteGradeLevels: promotionPlan.promoteLevels,
         })
         setPromoting(false)
@@ -315,6 +319,7 @@ export default function SettingsClientPage({school, academicYears, canListAcadem
                                     <li>{t("staff.settings.helpActivate")}</li>
                                     <li>{t("staff.settings.helpTransfer")}</li>
                                     <li>{t("staff.settings.helpLevels")}</li>
+                                    <li>{t("staff.settings.helpCourses")}</li>
                                 </ul>
                             </section>
                             <section className="space-y-2">
@@ -422,6 +427,7 @@ export default function SettingsClientPage({school, academicYears, canListAcadem
                             <Check label={t("staff.settings.activateNew")} checked={activate} onChange={setActivate} />
                             <Check label={t("staff.settings.transferGrades")} checked={transferGrades} onChange={setTransferGrades} />
                             <Check label={t("staff.settings.increaseLevels")} checked={promoteLevels} onChange={setPromoteLevels} disabled={!transferGrades} />
+                            <Check label={t("staff.settings.transferCourses")} checked={transferGrades && transferCourses} onChange={setTransferCourses} disabled={!transferGrades} />
                             <Button type="submit" loading={promoting} disabled={!activeYear}>{t("staff.settings.promote")}</Button>
                             {!activeYear && (
                                 <Field>
@@ -700,6 +706,13 @@ export default function SettingsClientPage({school, academicYears, canListAcadem
                                                 : t("staff.settings.promotionGrades")
                                             : t("staff.settings.promotionEmpty")}
                                     </span>
+                                    {promotionPlan.transferGrades && (
+                                        <span className="block">
+                                            {promotionPlan.transferCourses
+                                                ? t("staff.settings.promotionCourses")
+                                                : t("staff.settings.promotionNoCourses")}
+                                        </span>
+                                    )}
                                     <span className="block font-medium text-foreground">
                                         {t("staff.settings.existingUnchanged")}
                                     </span>

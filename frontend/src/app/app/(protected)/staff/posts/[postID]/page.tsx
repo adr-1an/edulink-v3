@@ -4,7 +4,8 @@ import {CalendarClock, CircleX, Clock3, GlobeX, Mail, Pencil, ServerCrash} from 
 import ErrorPage from "@/components/app/error"
 import PostAttachments from "@/components/app/post-attachments"
 import LocalDateTime from "@/components/local-date-time"
-import {Avatar, AvatarFallback} from "@/components/ui/avatar"
+import UserAvatar from "@/components/app/user_avatar"
+import {normalizeProfilePictureURL} from "@/lib/profile_picture"
 import {Badge} from "@/components/ui/badge"
 import {Card, CardContent, CardHeader} from "@/components/ui/card"
 import {Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger} from "@/components/ui/popover"
@@ -22,6 +23,7 @@ interface CoursePostView {
         id: string
         name: string
         email: string
+        profilePictureURL?: string | null
     }
     title: string
     body: string
@@ -43,9 +45,6 @@ function color(value: string) {
     return /^[0-9A-Fa-f]{6}$/.test(value) ? `#${value}` : "#6366F1"
 }
 
-function initials(name: string) {
-    return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?"
-}
 
 export default async function Page({params}: {params: Promise<{postID: string}>}) {
     const {postID} = await params
@@ -108,14 +107,14 @@ export default async function Page({params}: {params: Promise<{postID: string}>}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                         <Popover>
                             <PopoverTrigger className="group flex cursor-pointer items-center gap-2.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" type="button">
-                                <Avatar className="size-9 border transition-opacity group-hover:opacity-80">
-                                    <AvatarFallback className="text-xs">{initials(post.author.name)}</AvatarFallback>
-                                </Avatar>
+                                <UserAvatar className="size-9 border transition-opacity group-hover:opacity-80" name={post.author.name}
+                                    src={normalizeProfilePictureURL(post.author.profilePictureURL)} cacheKey={`staff:${post.author.id}`} />
                                 <span className="text-sm font-medium underline-offset-2 group-hover:underline group-focus-visible:underline">{post.author.name}</span>
                             </PopoverTrigger>
                             <PopoverPopup className="w-72" align="start">
                                 <div className="flex min-w-0 items-center gap-3">
-                                    <Avatar className="size-10 border"><AvatarFallback>{initials(post.author.name)}</AvatarFallback></Avatar>
+                                    <UserAvatar className="size-10 border" name={post.author.name}
+                                        src={normalizeProfilePictureURL(post.author.profilePictureURL)} cacheKey={`staff:${post.author.id}`} />
                                     <div className="min-w-0">
                                         <PopoverTitle className="truncate text-base">{post.author.name}</PopoverTitle>
                                         {post.author.email && (

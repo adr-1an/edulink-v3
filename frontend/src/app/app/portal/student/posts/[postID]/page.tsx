@@ -4,6 +4,8 @@ import {CalendarClock, CircleX, Clock3, GlobeX, Pencil, ServerCrash} from "lucid
 import ErrorPage from "@/components/app/error"
 import PostAttachments from "@/components/app/post-attachments"
 import LocalDateTime from "@/components/local-date-time"
+import UserAvatar from "@/components/app/user_avatar"
+import {normalizeProfilePictureURL} from "@/lib/profile_picture"
 import {Badge} from "@/components/ui/badge"
 import {Card, CardContent, CardHeader} from "@/components/ui/card"
 import {Tooltip, TooltipPopup, TooltipTrigger} from "@/components/ui/tooltip"
@@ -20,6 +22,7 @@ interface StudentPostView {
     id: string
     attachments: PostAttachment[]
     title: string
+    author?: {id: string; name: string; profilePictureURL?: string | null}
     body: string
     accentColor: string
     showUntil: string | null
@@ -92,6 +95,11 @@ export default async function Page({params}: {params: Promise<{postID: string}>}
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                        {post.author && <span className="flex items-center gap-2.5 text-foreground">
+                            <UserAvatar className="size-9 border" name={post.author.name}
+                                src={normalizeProfilePictureURL(post.author.profilePictureURL)} cacheKey={`staff:${post.author.id}`} />
+                            <span className="font-medium">{post.author.name}</span>
+                        </span>}
                         <span className="flex items-center gap-1.5"><Clock3 className="size-4" /> {t("posts.posted")} <LocalDateTime value={post.createdAt} /></span>
                         {post.showUntil && (
                             <span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> {t("posts.showsUntil")} <LocalDateTime value={post.showUntil} /></span>

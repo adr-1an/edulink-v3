@@ -59,15 +59,17 @@ func mapViewPostAttachmentSlice(v []svc.ViewPostAttachment) []ViewPostAttachment
 }
 
 type ViewPostUser struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	ID                string  `json:"id"`
+	Name              string  `json:"name"`
+	Email             string  `json:"email"`
+	ProfilePictureURL *string `json:"profilePictureURL"`
 }
 
 func mapViewPostUser(v svc.ViewPostUser) ViewPostUser {
 	return ViewPostUser{
-		ID:    v.ID,
-		Name:  v.Name,
-		Email: v.Email,
+		ID:                v.ID,
+		Name:              v.Name,
+		Email:             v.Email,
+		ProfilePictureURL: v.ProfilePictureURL,
 	}
 }

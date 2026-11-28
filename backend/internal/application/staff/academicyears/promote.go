@@ -29,6 +29,7 @@ type PromoteSchool struct {
 		ActivateAfterPromotion bool
 		TransferGrades         bool
 		PromoteGradeLevels     bool
+		TransferCourses        bool
 	}
 }
 
@@ -84,6 +85,9 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 	}
 
 	if p.NewAcademicYear.To < p.NewAcademicYear.From {
+		return nil, ErrUnprocessableEntity
+	}
+	if p.Opts.TransferCourses && !p.Opts.TransferGrades {
 		return nil, ErrUnprocessableEntity
 	}
 
@@ -158,6 +162,8 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 	}
 
 	// -- 4. Transfer old data (on request) --
+	// Courses must point to the copied grades in the new academic year.
+	gradeIDs := make(map[int64]int64)
 
 	// - Transfer grades -
 	if p.Opts.TransferGrades {
@@ -167,7 +173,7 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 			level int
 			name  string
 		}
-		var grades []grade
+		grades := make([]grade, 0)
 		rows, err := tx.QueryContext(ctx, `
 		SELECT id, level, name FROM grades WHERE academic_year_id = $1
 	`, activeYearID)
@@ -192,6 +198,9 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 			log.Println(err)
 			return nil, err
 		}
+		if err := rows.Close(); err != nil {
+			return nil, err
+		}
 
 		if len(grades) > 0 {
 			// For each grade, generate a new ID
@@ -208,6 +217,7 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 					grades[i].level++
 				}
 
+				gradeIDs[grades[i].id] = newID
 				grades[i].id = newID
 			}
 
@@ -246,7 +256,104 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 		}
 	}
 
-	// TODO: - Transfer courses once implemented -
+	// - Transfer courses -
+	if p.Opts.TransferCourses {
+		// Get all courses from the old year
+		type course struct {
+			ID          int64
+			GradeID     int64
+			Name        string
+			Description *string
+			Color       *string
+		}
+		courses := make([]course, 0)
+
+		rows, err := tx.QueryContext(ctx, `
+			SELECT c.id, c.grade_id, c.name, c.description, c.color
+			FROM courses c
+			JOIN grades g ON g.id = c.grade_id
+			JOIN academic_years y ON y.id = g.academic_year_id
+			WHERE y.id = $1
+			AND y.school_id = $2
+		`, activeYearID, schoolID)
+		if err != nil {
+			log.Println(err)
+			return nil, err
+		}
+		defer func() { _ = rows.Close() }()
+
+		for rows.Next() {
+			var c course
+
+			if err := rows.Scan(&c.ID, &c.GradeID, &c.Name, &c.Description, &c.Color); err != nil {
+				log.Println(err)
+				return nil, err
+			}
+
+			courses = append(courses, c)
+		}
+
+		if err := rows.Err(); err != nil {
+			log.Println(err)
+			return nil, err
+		}
+		if err := rows.Close(); err != nil {
+			return nil, err
+		}
+
+		if len(courses) > 0 {
+			for i := range courses {
+				newGradeID, ok := gradeIDs[courses[i].GradeID]
+				if !ok {
+					return nil, fmt.Errorf("no transferred grade for course %d (grade %d)", courses[i].ID, courses[i].GradeID)
+				}
+				courses[i].GradeID = newGradeID
+
+				// For each course, generate a new ID
+				id, err := s.Sf.NextID()
+				if err != nil {
+					log.Println(err)
+					return nil, err
+				}
+
+				courses[i].ID = id
+			}
+
+			// Insert courses
+			var (
+				values []string
+				args   []any
+			)
+
+			for i, c := range courses {
+				base := i * 5
+
+				values = append(values, fmt.Sprintf("($%d, $%d, $%d, $%d, $%d)",
+					base+1,
+					base+2,
+					base+3,
+					base+4,
+					base+5,
+				))
+
+				args = append(args, c.ID, c.GradeID, c.Name, c.Description, c.Color)
+			}
+
+			query := "INSERT INTO courses (id, grade_id, name, description, color) VALUES (0,0,0,0,0)"
+			query = strings.ReplaceAll(query, "(0,0,0,0,0)", strings.Join(values, ","))
+			res, err = tx.ExecContext(ctx, query, args...)
+			if err != nil {
+				log.Println(err)
+				return nil, err
+			}
+			affectedRows, err = res.RowsAffected()
+			if err != nil {
+				log.Println(err)
+				return nil, err
+			}
+			noRowsAffected = noRowsAffected || affectedRows == 0
+		}
+	}
 
 	// Log action
 	promotionDetails := "{user} promoted the school to academic year " + strconv.Itoa(p.NewAcademicYear.From) + "-" + strconv.Itoa(p.NewAcademicYear.To) + "."
@@ -258,6 +365,9 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 	}
 	if p.Opts.PromoteGradeLevels {
 		promotionDetails += " Grade levels were promoted."
+	}
+	if p.Opts.TransferCourses {
+		promotionDetails += " Courses were transferred."
 	}
 	if err := schoollogs.StoreSchoolLog(schoolID, userID, schoollogs.ActionSchoolPromote, schoollogs.TypeOther, "School promoted", "{user} promoted the school to academic year "+strconv.Itoa(p.NewAcademicYear.From)+"-"+strconv.Itoa(p.NewAcademicYear.To)+".", tx, ctx, s.Sf, promotionDetails); err != nil {
 		log.Println(err)

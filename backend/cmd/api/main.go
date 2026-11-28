@@ -18,8 +18,8 @@ import (
 )
 
 // Latest updates
-// Minor: New account security features and HTML email templates
-const version = "3.18.6"
+// Minor: Course transfers during academic year promotion
+const version = "3.19.0"
 
 func main() {
 	args := os.Args[1:]

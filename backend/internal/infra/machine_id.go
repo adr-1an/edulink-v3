@@ -60,7 +60,7 @@ func AcquireMachineID(ctx context.Context, db *sql.DB) (*MachineIDLease, error) 
 
 	start := int(randomBytes[0])<<8 | int(randomBytes[1])
 
-	for offset := 0; offset < 65536; offset++ {
+	for offset := range 65536 {
 		machineID := (start + offset) % 65536
 
 		result, err := db.ExecContext(ctx, `

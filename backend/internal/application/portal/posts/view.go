@@ -37,10 +37,9 @@ func (s *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostResu
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrForbidden
-		} else {
-			log.Println(err)
-			return nil, err
 		}
+		log.Println(err)
+		return nil, err
 	}
 
 	if !permissions.CanAccessCourse(s.DB, userID, courseID, ctx) {
@@ -48,13 +47,20 @@ func (s *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostResu
 	}
 
 	var p ViewPostPost
+	var (
+		pfpBucketName *string
+		pfpObjectKey  *string
+	)
 
 	if err := s.DB.QueryRowContext(ctx, `
 		SELECT
 		    u.id, u.name, u.email,
-		    p.id, p.title, p.body, p.accent_color, p.show_until, p.created_at, p.edited_at
+		    p.id, p.title, p.body, p.accent_color, p.show_until, p.created_at, p.edited_at,
+		    so.bucket_name, so.object_key
 		FROM course_posts p
 		JOIN users u ON p.author_id = u.id
+		LEFT JOIN user_profile_pictures pfp ON pfp.user_id = u.id
+		LEFT JOIN storage_objects so ON so.id = pfp.storage_object_id
 		WHERE p.id = $1
 	`, postID).Scan(
 		&p.Author.ID,
@@ -67,6 +73,8 @@ func (s *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostResu
 		&p.ShowUntil,
 		&p.CreatedAt,
 		&p.EditedAt,
+		&pfpBucketName,
+		&pfpObjectKey,
 	); err != nil {
 		log.Println(err)
 		return nil, err
@@ -122,5 +130,18 @@ func (s *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostResu
 		}
 	}
 
-	return &ViewPostResult{Post: p}, nil
+	if pfpBucketName != nil && pfpObjectKey != nil {
+		pfpUrl, err := s.S3.PresignedGetObject(ctx, *pfpBucketName, *pfpObjectKey, 15*time.Minute, nil)
+		if err != nil {
+			log.Println(err)
+			return nil, err
+		}
+		pfpUrlStr := pfpUrl.String()
+
+		p.Author.ProfilePictureURL = &pfpUrlStr
+	}
+
+	return &ViewPostResult{
+		Post: p,
+	}, nil
 }

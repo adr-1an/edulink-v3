@@ -248,16 +248,18 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request) {
 }
 
 type ViewPostUser struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	ID                string  `json:"id"`
+	Name              string  `json:"name"`
+	Email             string  `json:"email"`
+	ProfilePictureURL *string `json:"profilePictureURL"`
 }
 
 func mapViewPostUser(v posts.ViewPostUser) ViewPostUser {
 	out := ViewPostUser{
-		ID:    v.ID,
-		Name:  v.Name,
-		Email: v.Email,
+		ID:                v.ID,
+		Name:              v.Name,
+		Email:             v.Email,
+		ProfilePictureURL: v.ProfilePictureURL,
 	}
 	return out
 }

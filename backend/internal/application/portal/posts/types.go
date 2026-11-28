@@ -22,7 +22,8 @@ type ViewPostAttachment struct {
 	ContentType  string
 }
 type ViewPostUser struct {
-	ID    string
-	Name  string
-	Email string
+	ID                string
+	Name              string
+	Email             string
+	ProfilePictureURL *string
 }

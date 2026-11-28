@@ -46,8 +46,8 @@ func (h *Handler) PromoteSchool(w http.ResponseWriter, r *http.Request) {
 			ActivateAfterPromotion bool `json:"activateAfterPromotion"`
 			TransferGrades         bool `json:"transferGrades"`
 			PromoteGradeLevels     bool `json:"promoteGradeLevels"`
+			TransferCourses        bool `json:"transferCourses"`
 			// TODO: Uncomment features below once they're added
-			// TransferCourses bool `json:"transferCourses"`
 			// TransferStudents       bool `json:"transferStudents"`
 			// TransferTeachers bool `json:"transferTeachers"`
 			// TransferParents bool `json:"transferParents"`
@@ -71,7 +71,8 @@ func (h *Handler) PromoteSchool(w http.ResponseWriter, r *http.Request) {
 			ActivateAfterPromotion bool
 			TransferGrades         bool
 			PromoteGradeLevels     bool
-		}{ActivateAfterPromotion: p.Opts.ActivateAfterPromotion, TransferGrades: p.Opts.TransferGrades, PromoteGradeLevels: p.Opts.PromoteGradeLevels}},
+			TransferCourses        bool
+		}{ActivateAfterPromotion: p.Opts.ActivateAfterPromotion, TransferGrades: p.Opts.TransferGrades, PromoteGradeLevels: p.Opts.PromoteGradeLevels, TransferCourses: p.Opts.TransferCourses}},
 	})
 	if err != nil {
 		switch {

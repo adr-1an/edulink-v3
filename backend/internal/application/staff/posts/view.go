@@ -13,9 +13,10 @@ import (
 )
 
 type ViewPostUser struct {
-	ID    string
-	Name  string
-	Email string
+	ID                string
+	Name              string
+	Email             string
+	ProfilePictureURL *string
 }
 
 type ViewPostAttachment struct {
@@ -80,12 +81,16 @@ func (svc *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostRe
 	rows, err := svc.DB.QueryContext(ctx, `
 		SELECT
 		    so.id, so.bucket_name, so.object_key, so.original_file_name, so.declared_content_type,
-		    author.id, author.name, author.email,
+		    author.id, author.name, author.email, pfp_so.bucket_name, pfp_so.object_key,
 		    
 		    p.id, p.title, p.body, COALESCE(p.accent_color, ''), p.show_until, p.created_at, p.edited_at
 		FROM course_posts p
 		JOIN users author
 		ON p.author_id = author.id
+        LEFT JOIN user_profile_pictures pfp ON pfp.user_id = author.id
+        LEFT JOIN storage_objects pfp_so
+            ON pfp_so.id = pfp.storage_object_id
+            AND pfp_so.status = $2
 		LEFT JOIN post_attachments pa
 		ON p.id = pa.post_id
 		LEFT JOIN storage_objects so
@@ -100,6 +105,8 @@ func (svc *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostRe
 	defer func() { _ = rows.Close() }()
 
 	var res *ViewPostPost
+	var pfpBucketName *string
+	var pfpObjectKey *string
 
 	for rows.Next() {
 		var (
@@ -121,6 +128,8 @@ func (svc *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostRe
 			&p.Author.ID,
 			&p.Author.Name,
 			&p.Author.Email,
+			&pfpBucketName,
+			&pfpObjectKey,
 
 			&p.ID,
 			&p.Title,
@@ -156,6 +165,15 @@ func (svc *Service) ViewPost(ctx context.Context, i *ViewPostInput) (*ViewPostRe
 	}
 
 	if res != nil {
+		if pfpBucketName != nil && pfpObjectKey != nil {
+			url, err := svc.S3.PresignedGetObject(ctx, *pfpBucketName, *pfpObjectKey, 15*time.Minute, nil)
+			if err != nil {
+				log.Println(err)
+				return nil, err
+			}
+			pictureURL := url.String()
+			res.Author.ProfilePictureURL = &pictureURL
+		}
 		posts = append(posts, *res)
 	}
 
