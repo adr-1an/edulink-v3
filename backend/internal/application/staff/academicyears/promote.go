@@ -68,10 +68,9 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 	`, schoolID).Scan(&activeYearID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNoActiveYear
-		} else {
-			log.Println(err)
-			return nil, err
 		}
+		log.Println(err)
+		return nil, err
 
 	}
 
@@ -127,7 +126,7 @@ func (s *Service) PromoteSchool(ctx context.Context, i *PromoteSchoolInput) (*Pr
 		log.Println(err)
 		return nil, err
 	}
-	noRowsAffected = noRowsAffected || affectedRows == 0
+	noRowsAffected = affectedRows == 0
 
 	// Activate new academic year if requested
 	if p.Opts.ActivateAfterPromotion {
