@@ -60,6 +60,15 @@ func (s *Service) AddStaffRole(ctx context.Context, i *AddStaffRoleInput) error 
 		return ErrForbidden
 	}
 
+	allowed, err = permissions.CanGrantRolePermissions(ctx, tx, userID, target.StaffSchoolID, roleID)
+	if err != nil {
+		log.Println(err)
+		return err
+	}
+	if !allowed {
+		return ErrForbidden
+	}
+
 	// Add role to staff member
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO staff_role_members (staff_id, role_id)

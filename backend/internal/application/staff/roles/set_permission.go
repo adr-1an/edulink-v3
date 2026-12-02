@@ -81,6 +81,11 @@ func (s *Service) SetStaffRolePermission(ctx context.Context, i *SetStaffRolePer
 	}
 
 	if p.Allow {
+		// Role editors may only grant permissions they already hold.
+		if !permissions.Can(permissions.Permission(p.Permission), userID, schoolID, ctx, s.DB) {
+			return ErrForbidden
+		}
+
 		// insert the permission
 		if _, err := tx.ExecContext(ctx, `
 		INSERT INTO staff_role_permissions (role_id, permission)

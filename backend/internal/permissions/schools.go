@@ -269,6 +269,38 @@ func OwnsSchoolOrHasRoleAbovePosition(ctx context.Context, q QueryRower, userID,
 	return allowed, nil
 }
 
+// CanGrantRolePermissions prevents delegating permissions the user does not hold.
+func CanGrantRolePermissions(ctx context.Context, q QueryRower, userID, schoolID, roleID int64) (bool, error) {
+	var allowed bool
+	err := q.QueryRowContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM schools
+			WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL
+		)
+		OR NOT EXISTS (
+			SELECT 1
+			FROM staff_role_permissions requested
+			WHERE requested.role_id = $3
+			  AND NOT EXISTS (
+				SELECT 1
+				FROM school_staff ss
+				JOIN staff_role_members srm ON srm.staff_id = ss.id
+				JOIN staff_roles sr ON sr.id = srm.role_id
+				JOIN staff_role_permissions held ON held.role_id = sr.id
+				WHERE ss.user_id = $2
+				  AND ss.school_id = $1
+				  AND sr.school_id = $1
+				  AND held.permission = requested.permission
+			)
+		)
+	`, schoolID, userID, roleID).Scan(&allowed)
+	if err != nil {
+		return false, err
+	}
+
+	return allowed, nil
+}
+
 func GetAllUserPermissions(ctx context.Context, db *sql.DB, userID, schoolID int64) (AccessData, error) {
 	rows, err := db.QueryContext(ctx, `
 		WITH owner_check AS (

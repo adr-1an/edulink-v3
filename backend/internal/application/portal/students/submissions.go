@@ -142,10 +142,9 @@ func (s *Service) DeleteSubmissionAttachment(ctx context.Context, i *DeleteSubmi
 	); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
-		} else {
-			log.Println(err)
-			return err
 		}
+		log.Println(err)
+		return err
 	}
 
 	if submittedBy != userID || !canAccessCourse {
@@ -205,10 +204,9 @@ func (s *Service) CreateAssignmentSubmission(ctx context.Context, i *CreateAssig
 	`, assignmentID).Scan(&courseID, &submissionsOpen, &archived); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
-		} else {
-			log.Println(err)
-			return nil, err
 		}
+		log.Println(err)
+		return nil, err
 	}
 
 	if !permissions.CanAccessCourse(s.DB, userID, courseID, ctx) {
@@ -251,10 +249,9 @@ func (s *Service) CreateAssignmentSubmission(ctx context.Context, i *CreateAssig
 	`, newSubID, assignmentID, userID, i.Notes, submissions.SubmissionStatusPending, submissions.SubmissionStatusReturned).Scan(&submissionID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrConflict
-		} else {
-			log.Println(err)
-			return nil, err
 		}
+		log.Println(err)
+		return nil, err
 	}
 
 	return &CreateAssignmentSubmissionResult{SubmissionID: strconv.FormatInt(submissionID, 10), Status: submissions.SubmissionStatusPending}, nil
@@ -378,10 +375,9 @@ func (s *Service) InitSubmissionAttachmentUpload(ctx context.Context, i *InitSub
 	`, submissionID, userID).Scan(&submittedBy, &status, &submissionsOpen, &canAccessCourse); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
-		} else {
-			log.Println(err)
-			return nil, err
 		}
+		log.Println(err)
+		return nil, err
 	}
 
 	if submittedBy != userID || !canAccessCourse {
@@ -472,10 +468,9 @@ func (s *Service) CompleteSubmissionCreation(ctx context.Context, i *CompleteSub
 		); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
-		} else {
-			log.Println(err)
-			return err
 		}
+		log.Println(err)
+		return err
 	}
 
 	if submittedBy != userID || !canAccessCourse {
